@@ -1035,8 +1035,9 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
       const res = await fetch("https://api.github.com/repos/" + REPO + "/contents/cover?ref=main", { headers: { Accept: "application/vnd.github+json" } });
       if (!res.ok && res.status !== 404) throw new Error("HTTP " + res.status);
       const list = res.ok ? await res.json() : [];
+      const titles = await fetch("https://raw.githubusercontent.com/" + REPO + "/main/cover/titles.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       const next = list.filter(f => f.type === "file" && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
-        .map(f => ({ name: f.name.replace(/\.[^.]+$/, ""), url: "https://raw.githubusercontent.com/" + REPO + "/main/cover/" + encodeURIComponent(f.name) }))
+        .map(f => ({ name: titles[f.name] || f.name.replace(/\.[^.]+$/, ""), url: "https://raw.githubusercontent.com/" + REPO + "/main/cover/" + encodeURIComponent(f.name) }))
         .sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
       const same = JSON.stringify(next) === JSON.stringify(covers);
       covers = next; coverErr = false; lsSet(LS_COVERS, JSON.stringify(next));

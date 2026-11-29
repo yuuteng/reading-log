@@ -20,7 +20,7 @@ Live: https://yuuteng.github.io/reading-log/
 | Path | Purpose |
 |------|---------|
 | `index.html` | The whole app: styles, data layer, UI |
-| `cover/` | Book cover images, file name is the book title |
+| `cover/` | Book cover images with ASCII file names; `titles.json` maps each file to its book title |
 | `worker/worker.js` | Cloudflare Worker that stores the list in KV |
 | `worker/deploy.mjs` | Deploys the Worker through the Cloudflare REST API |
 
