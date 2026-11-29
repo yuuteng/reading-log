@@ -10,6 +10,7 @@ Live: https://yuuteng.github.io/reading-log/
 - Sort by finish date, date added, rating, title or author, ascending or descending. Empty values always sort last.
 - Filter by tag, search across title, author, characters and notes.
 - Import from pasted iPhone Notes text, or from a JSON backup. Export to JSON or Markdown.
+- Cover wall: the images in `cover/` as a grid, tap one for the full size and its direct link.
 - Works offline: every change is saved in the browser first, then synced.
 - Cloud sync through a small Cloudflare Worker, so the same list shows up on every device.
 - Phone layout with bottom sheets you can drag down to dismiss; table layout from 820px up. Follows the system light or dark theme and the reduced-motion setting.
@@ -19,6 +20,7 @@ Live: https://yuuteng.github.io/reading-log/
 | Path | Purpose |
 |------|---------|
 | `index.html` | The whole app: styles, data layer, UI |
+| `cover/` | Book cover images, file name is the book title |
 | `worker/worker.js` | Cloudflare Worker that stores the list in KV |
 | `worker/deploy.mjs` | Deploys the Worker through the Cloudflare REST API |
 

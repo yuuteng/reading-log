@@ -157,6 +157,30 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
 .skel i:first-child { width: 46%; } .skel i:last-child { width: 72%; height: 10px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+/* view switch + cover wall */
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.seg { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.seg::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--rose); transition: transform .38s var(--ease); }
+.seg[data-v="cover"]::before { transform: translateX(100%); }
+.seg button { position: relative; border: none; background: none; height: 32px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--muted); transition: color .25s; }
+.seg button[aria-selected="true"] { color: var(--rose-ink); }
+#covers { display: none; padding-top: 16px; }
+body[data-view="cover"] #covers { display: block; }
+body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { display: none; }
+.cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; }
+.cv { all: unset; cursor: pointer; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.cv:focus-visible { outline: 2px solid var(--rose); outline-offset: 4px; border-radius: 12px; }
+.cv .ph { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--line); box-shadow: var(--shadow); transition: transform .3s var(--ease); }
+.cv:active .ph { transform: scale(.96); }
+.cv img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .45s; }
+.cv img.on { opacity: 1; }
+.cv span { font-size: 14px; font-weight: 600; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.cv-big { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; border-radius: 12px; box-shadow: var(--shadow); }
+@media (prefers-reduced-motion: no-preference) {
+  .cv { animation: rise .42s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 34ms); }
+}
+@media (hover: hover) { .cv:hover .ph { transform: translateY(-4px); } }
+
 /* floating add button */
 .fab { position: fixed; right: 18px; bottom: calc(18px + var(--safe-b)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--rose); color: var(--rose-ink); box-shadow: var(--shadow); display: grid; place-items: center; z-index: var(--z-fab); transition: transform .38s var(--ease), opacity .25s; }
 .fab svg { width: 26px; height: 26px; transition: rotate .38s var(--ease); }
@@ -265,6 +289,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
   .c-th { grid-column: 6; grid-row: 1; -webkit-line-clamp: 2; line-clamp: 2; }
   .row.open .c-th { padding-top: 0; }
   .extra { grid-column: 2 / -1; }
+  .cv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 28px 22px; }
   .ov { align-items: center; padding: 24px; }
   .sheet { border-radius: 22px; max-height: min(86dvh, 760px); transform: translateY(18px) scale(.96); opacity: 0; transition: transform .2s cubic-bezier(.4, 0, 1, 1), opacity .18s; }
   .ov.in .sheet { opacity: 1; transition: transform .4s var(--ease), opacity .22s; }
@@ -283,7 +308,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
 <body>
 <main class="wrap">
   <header class="hero" id="hero">
-    <h1>读书札记</h1>
+    <div class="hero-top">
+      <h1>读书札记</h1>
+      <div class="seg" id="seg" role="tablist" data-v="books">
+        <button type="button" role="tab" data-v="books" aria-selected="true">书单</button>
+        <button type="button" role="tab" data-v="cover" aria-selected="false">封面</button>
+      </div>
+    </div>
     <p class="stats" id="stats"></p>
   </header>
 
@@ -327,6 +358,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
     <span>感受</span>
   </div>
   <div id="rows"></div>
+  <div id="covers"></div>
 </main>
 
 <button class="fab" id="fab" type="button" aria-label="记一本新书"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -402,6 +434,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
     <div class="sheet-foot">
       <button class="btn text" data-close type="button">关闭</button>
       <button class="btn primary" id="sync-now" type="button">立即同步</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov-cover" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cv-h">
+    <div class="sheet-head"><div class="grip"></div><h2 id="cv-h"></h2></div>
+    <div class="sheet-body"><img class="cv-big" id="cv-big" alt=""></div>
+    <div class="sheet-foot">
+      <button class="btn text" data-close type="button">关闭</button>
+      <button class="btn primary" id="cv-copy" type="button">复制直链</button>
     </div>
   </div>
 </div>
@@ -508,6 +551,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
     const thisYear = all.filter(b => (b.finished || "").startsWith(y)).length; if (thisYear) items.push(["今年读完", thisYear, "本"]);
     const loved = all.filter(b => b.rating >= 4).length; if (loved) items.push(["四星以上", loved, "本"]);
     const box = $("stats"); box.textContent = "";
+    if (view === "cover") { if (covers) { const sp = el("span", null, "封面 "); sp.append(el("b", null, String(covers.length)), " 张"); box.append(sp); } return; }
     const countUp = !statsShown && all.length && !RM.matches; if (all.length) statsShown = true;
     for (const [k, n, unit] of items) {
       const sp = el("span", null, k + " "), b = el("b", null, String(n)); sp.append(b, " " + unit); box.append(sp);
@@ -981,10 +1025,65 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
     requestAnimationFrame(() => { const y = scrollY, d = y - lastY; $("hero").style.setProperty("--p", Math.min(1, Math.max(0, y / 110)).toFixed(3)); if (Math.abs(d) > 8) { $("fab").classList.toggle("away", d > 0 && y > 160); lastY = y; } ticking = false; });
   }, { passive: true });
 
+  // ---------- covers: images in the repo's cover/ folder ----------
+  const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers";
+  let view = "books", covers = null, coverErr = false, coverAt = 0, coverCur = null;
+  try { const c = JSON.parse(lsGet(LS_COVERS) || "null"); if (Array.isArray(c)) covers = c; } catch (e) {}
+  async function loadCovers() {
+    coverAt = Date.now();
+    try {
+      const res = await fetch("https://api.github.com/repos/" + REPO + "/contents/cover?ref=main", { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok && res.status !== 404) throw new Error("HTTP " + res.status);
+      const list = res.ok ? await res.json() : [];
+      const next = list.filter(f => f.type === "file" && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
+        .map(f => ({ name: f.name.replace(/\.[^.]+$/, ""), url: "https://raw.githubusercontent.com/" + REPO + "/main/cover/" + encodeURIComponent(f.name) }))
+        .sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
+      const same = JSON.stringify(next) === JSON.stringify(covers);
+      covers = next; coverErr = false; lsSet(LS_COVERS, JSON.stringify(next));
+      if (!same) drawCovers();
+    } catch (e) { coverErr = true; if (!covers) drawCovers(); }
+  }
+  function drawCovers() {
+    if (view === "cover") renderStats();
+    const box = $("covers");
+    if (!covers) {
+      const e = el("div", "empty");
+      if (coverErr) { e.append(el("p", null, "封面列表取不到。")); const btns = el("div", "btns"), b = el("button", "btn", "重试"); b.onclick = () => { coverErr = false; drawCovers(); loadCovers(); }; btns.append(b); e.append(btns); }
+      box.replaceChildren(e); return;
+    }
+    if (!covers.length) { const e = el("div", "empty"); e.append(el("h2", null, "还没有封面")); box.replaceChildren(e); return; }
+    const grid = el("div", "cv-grid");
+    covers.forEach((c, i) => {
+      const b = el("button", "cv"); b.type = "button"; b.style.setProperty("--i", i);
+      const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      img.onload = () => img.classList.add("on"); img.src = c.url; if (img.complete && img.naturalWidth) img.classList.add("on");
+      ph.append(img); b.append(ph, el("span", null, c.name));
+      b.onclick = () => { coverCur = c; $("cv-h").textContent = c.name; $("cv-big").src = c.url; openSheet("ov-cover"); };
+      grid.append(b);
+    });
+    box.replaceChildren(grid);
+  }
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise((ok, no) => { const a = el("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); const done = document.execCommand("copy"); a.remove(); done ? ok() : no(); });
+  }
+  $("cv-copy").onclick = () => { if (coverCur) copyText(coverCur.url).then(() => toast("直链已复制"), () => toast("复制不了，请长按图片复制地址。", { err: true })); };
+  function setView(v, quiet) {
+    if (v === view) return; view = v;
+    document.body.dataset.view = v; $("seg").dataset.v = v;
+    $("seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+    closePop(); scrollTo(0, 0);
+    if (!quiet) history.replaceState(null, "", v === "cover" ? "#cover" : location.pathname + location.search);
+    if (v === "cover") { drawCovers(); if (Date.now() - coverAt > 60000) loadCovers(); } else render();
+    if (!RM.matches) (v === "cover" ? $("covers") : $("rows")).animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE });
+  }
+  $("seg").querySelectorAll("button").forEach(b => b.onclick = () => setView(b.dataset.v));
+
   // ---------- start ----------
   initialPull = !Object.keys(store.books).length;
   render();
   sync();
+  if (location.hash === "#cover") setView("cover", true);
 })();
 </script>
 </body>
