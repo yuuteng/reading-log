@@ -168,6 +168,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
 body[data-view="cover"] #covers { display: block; }
 body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { display: none; }
 .cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; }
+.cv-sec { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 12px; font-size: 13px; color: var(--muted); }
+.cv-sec:not(:first-child) { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.cv-sec h2 { font: 400 22px/1.3 var(--f-display); letter-spacing: .04em; color: var(--ink); margin: 0; overflow-wrap: anywhere; }
 .cv { all: unset; cursor: pointer; display: grid; gap: 8px; min-width: 0; align-content: start; }
 .cv:focus-visible { outline: 2px solid var(--rose); outline-offset: 4px; border-radius: 12px; }
 .cv .ph { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--line); box-shadow: var(--shadow); transition: transform .3s var(--ease); }
@@ -551,7 +554,7 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
     const thisYear = all.filter(b => (b.finished || "").startsWith(y)).length; if (thisYear) items.push(["今年读完", thisYear, "本"]);
     const loved = all.filter(b => b.rating >= 4).length; if (loved) items.push(["四星以上", loved, "本"]);
     const box = $("stats"); box.textContent = "";
-    if (view === "cover") { if (covers) { const sp = el("span", null, "封面 "); sp.append(el("b", null, String(covers.length)), " 张"); box.append(sp); } return; }
+    if (view === "cover") { if (covers) { [["小说", covers.length, "部"], ["图", covers.reduce((n, g) => n + g.items.length, 0), "张"]].forEach(([k, n, u]) => { const sp = el("span", null, k + " "); sp.append(el("b", null, String(n)), " " + u); box.append(sp); }); } return; }
     const countUp = !statsShown && all.length && !RM.matches; if (all.length) statsShown = true;
     for (const [k, n, unit] of items) {
       const sp = el("span", null, k + " "), b = el("b", null, String(n)); sp.append(b, " " + unit); box.append(sp);
@@ -1026,19 +1029,27 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
   }, { passive: true });
 
   // ---------- covers: images in the repo's cover/ folder ----------
-  const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers";
+  const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers-v2";
   let view = "books", covers = null, coverErr = false, coverAt = 0, coverCur = null;
   try { const c = JSON.parse(lsGet(LS_COVERS) || "null"); if (Array.isArray(c)) covers = c; } catch (e) {}
+  // covers = [{ title, items: [{ name, url }] }], one group per folder under cover/; titles come from cover/novels.json
   async function loadCovers() {
     coverAt = Date.now();
     try {
-      const res = await fetch("https://api.github.com/repos/" + REPO + "/contents/cover?ref=main", { headers: { Accept: "application/vnd.github+json" } });
-      if (!res.ok && res.status !== 404) throw new Error("HTTP " + res.status);
-      const list = res.ok ? await res.json() : [];
-      const titles = await fetch("https://raw.githubusercontent.com/" + REPO + "/main/cover/titles.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-      const next = list.filter(f => f.type === "file" && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
-        .map(f => ({ name: titles[f.name] || f.name.replace(/\.[^.]+$/, ""), url: "https://raw.githubusercontent.com/" + REPO + "/main/cover/" + encodeURIComponent(f.name) }))
-        .sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
+      const raw = "https://raw.githubusercontent.com/" + REPO + "/main/";
+      const res = await fetch("https://api.github.com/repos/" + REPO + "/git/trees/main?recursive=1", { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const tree = (await res.json()).tree || [];
+      const meta = await fetch(raw + "cover/novels.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      const zh = (a, b) => a.localeCompare(b, "zh-Hans-CN"), groups = new Map();
+      for (const f of tree) {
+        const m = f.type === "blob" && f.path.match(/^cover\/(?:([^/]+)\/)?([^/]+\.(?:jpe?g|png|webp|gif|avif))$/i); if (!m) continue;
+        const dir = m[1] || "", file = m[2], info = meta[dir] || {};
+        if (!groups.has(dir)) groups.set(dir, { title: dir ? info.title || dir : "未分类", loose: !dir, items: [] });
+        groups.get(dir).items.push({ name: (info.images || {})[file] || file.replace(/\.[^.]+$/, ""), first: /^cover\./i.test(file), url: raw + f.path.split("/").map(encodeURIComponent).join("/") });
+      }
+      const next = [...groups.values()].sort((a, b) => (a.loose - b.loose) || zh(a.title, b.title))
+        .map(g => ({ title: g.title, items: g.items.sort((a, b) => (b.first - a.first) || zh(a.name, b.name)).map(({ name, url }) => ({ name, url })) }));
       const same = JSON.stringify(next) === JSON.stringify(covers);
       covers = next; coverErr = false; lsSet(LS_COVERS, JSON.stringify(next));
       if (!same) drawCovers();
@@ -1053,16 +1064,21 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
       box.replaceChildren(e); return;
     }
     if (!covers.length) { const e = el("div", "empty"); e.append(el("h2", null, "还没有封面")); box.replaceChildren(e); return; }
-    const grid = el("div", "cv-grid");
-    covers.forEach((c, i) => {
-      const b = el("button", "cv"); b.type = "button"; b.style.setProperty("--i", i);
-      const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-      img.onload = () => img.classList.add("on"); img.src = c.url; if (img.complete && img.naturalWidth) img.classList.add("on");
-      ph.append(img); b.append(ph, el("span", null, c.name));
-      b.onclick = () => { coverCur = c; $("cv-h").textContent = c.name; $("cv-big").src = c.url; openSheet("ov-cover"); };
-      grid.append(b);
+    const frag = document.createDocumentFragment(); let i = 0;
+    covers.forEach((g) => {
+      const head = el("div", "cv-sec"); head.append(el("h2", null, g.title), el("span", null, g.items.length + " 张"));
+      const grid = el("div", "cv-grid");
+      g.items.forEach((c) => {
+        const b = el("button", "cv"); b.type = "button"; b.style.setProperty("--i", i++);
+        const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        img.onload = () => img.classList.add("on"); img.src = c.url; if (img.complete && img.naturalWidth) img.classList.add("on");
+        ph.append(img); b.append(ph, el("span", null, c.name));
+        b.onclick = () => { coverCur = c; $("cv-h").textContent = g.title + " · " + c.name; $("cv-big").src = c.url; openSheet("ov-cover"); };
+        grid.append(b);
+      });
+      frag.append(head, grid);
     });
-    box.replaceChildren(grid);
+    box.replaceChildren(frag);
   }
   function copyText(t) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
