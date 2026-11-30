@@ -43,15 +43,14 @@ node worker/deploy.mjs
 
 The script creates the `reading-log` KV namespace if it is missing, uploads the Worker and enables its `workers.dev` route. If the printed URL differs from the `API` constant at the top of the script in `index.html`, update that constant.
 
-Cover upload needs two more Worker secrets, set once by passing them to the same script:
+Cover upload needs one more Worker secret, set once by passing it to the same script:
 
 ```sh
 export GITHUB_TOKEN=...   # fine-grained token, Contents: Read and write on this repository only
-export UPLOAD_KEY=...     # passphrase the page asks for once per device
 node worker/deploy.mjs
 ```
 
-Later deploys keep both secrets when the variables are unset.
+Later deploys keep the secret when the variable is unset. Setting `UPLOAD_KEY` the same way makes upload ask for that passphrase once per device; without it upload is as open as sync.
 
 ## Running locally
 

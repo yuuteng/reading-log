@@ -10,7 +10,8 @@
 // GET  /cover/status -> { upload: bool }
 // POST /cover/upload { key, dir, title, file, name, data } -> commits cover/<dir>/<file> to the repo, records name in cover/novels.json
 // POST /cover/rename { key, dir, file, name } -> changes the caption in cover/novels.json
-//   Needs the secrets GITHUB_TOKEN (fine-grained, Contents read/write on the repo) and UPLOAD_KEY (the passphrase the page sends as key).
+//   Needs the secret GITHUB_TOKEN (fine-grained, Contents read/write on the repo). When the secret UPLOAD_KEY is also set,
+//   the page must send it as key; without it these two answer any request from an allowed Origin, like /sync.
 //
 // There is no passphrase on /sync: /sync answers any request whose Origin is an allowed page. That keeps other
 // websites out, but a script that fakes the Origin header can read and change the list. The daily
@@ -88,7 +89,7 @@ async function editMeta(env, message, edit) {
   throw new Error("novels.json conflict");
 }
 async function cover(req, env, action, okOrigin, cors) {
-  const ready = !!(env.GITHUB_TOKEN && env.UPLOAD_KEY);
+  const ready = !!env.GITHUB_TOKEN;
   if (action === "status") return json({ upload: ready }, 200, cors);
   if (!okOrigin) return json({ error: "origin not allowed" }, 403, cors);
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405, cors);
@@ -96,7 +97,7 @@ async function cover(req, env, action, okOrigin, cors) {
   const raw = await req.text();
   if (raw.length > MAX_IMG) return json({ error: "too large" }, 413, cors);
   let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad json" }, 400, cors); }
-  if (!b || b.key !== env.UPLOAD_KEY) return json({ error: "bad key" }, 401, cors);
+  if (!b || (env.UPLOAD_KEY && b.key !== env.UPLOAD_KEY)) return json({ error: "bad key" }, 401, cors);
   const dir = String(b.dir || ""), name = str(b.name, 60).trim();
   if (!SLUG.test(dir) || !name) return json({ error: "bad request" }, 400, cors);
   try {

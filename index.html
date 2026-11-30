@@ -1127,14 +1127,13 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
     $("cv-name").value = c.name; $("cv-name-wrap").hidden = !document.body.dataset.up || !g.dir; $("cv-save").hidden = true; $("cv-key-wrap").hidden = true; $("cv-key-err").textContent = "";
     openSheet("ov-cover");
   }
-  // POST to the Worker with the saved passphrase; shows the passphrase field when there is none or it was refused.
+  // POST to the Worker; the passphrase field shows only when the Worker asks for one.
   async function coverPost(action, body, keyWrap, keyInput) {
     const key = keyInput.value.trim() || lsGet(LS_UPKEY) || "";
-    if (!key) { keyWrap.hidden = false; keyInput.focus(); throw new Error("请输入上传口令"); }
     let res; try { res = await fetch(API + "/cover/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key }) }); } catch (e) { throw new Error("连不上服务"); }
-    if (res.status === 401) { lsSet(LS_UPKEY, null); keyWrap.hidden = false; keyInput.value = ""; keyInput.focus(); throw new Error("口令不对"); }
+    if (res.status === 401) { lsSet(LS_UPKEY, null); keyWrap.hidden = false; keyInput.value = ""; keyInput.focus(); throw new Error(key ? "口令不对" : "请输入上传口令"); }
     if (!res.ok) throw new Error(res.status === 413 ? "图片太大" : res.status === 415 ? "这个文件不是图片" : "没成功（" + res.status + "）");
-    lsSet(LS_UPKEY, key); keyWrap.hidden = true; keyInput.value = "";
+    if (key) lsSet(LS_UPKEY, key); keyWrap.hidden = true; keyInput.value = "";
     return res.json();
   }
   const saveCovers = () => { lsSet(LS_COVERS, JSON.stringify(covers)); coverAt = Date.now(); drawCovers(); };
@@ -1170,7 +1169,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
     img.hidden = !upFile; $("up-pick-t").hidden = !!upFile; $("up-pick").classList.toggle("has", !!upFile);
   }
   function openUpload() {
-    setUpFile(null); upError(""); $("up-name").value = ""; $("up-title").value = ""; $("up-key").value = ""; $("up-key-wrap").hidden = !!lsGet(LS_UPKEY);
+    setUpFile(null); upError(""); $("up-name").value = ""; $("up-title").value = ""; $("up-key").value = ""; $("up-key-wrap").hidden = true;
     drawNovs(); loadPinyin(); openSheet("ov-up");
   }
   $("up-pick").onclick = () => $("up-file").click();
