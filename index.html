@@ -166,7 +166,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe
 .seg button[aria-selected="true"] { color: var(--rose-ink); }
 #covers { display: none; padding-top: 16px; }
 body[data-view="cover"] #covers { display: block; }
-body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { display: none; }
+body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows) { display: none; }
+body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-up-d, body:not([data-up]) #btn-up-d { display: none; }
+.hero-side { flex: none; display: flex; align-items: center; gap: 10px; }
+.up-pick { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 120px; border-radius: 14px; border: 1.5px dashed var(--line); background: var(--bg); color: var(--muted); font-size: 15px; overflow: hidden; transition: border-color .2s, background-color .2s; }
+.up-pick:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.up-pick.has { border-style: solid; background: var(--surface); padding: 10px; }
+.up-pick img { display: block; max-width: 100%; max-height: 34dvh; border-radius: 10px; }
+.up-novs { display: flex; flex-wrap: wrap; gap: 6px; }
+.up-novs .chip { height: 34px; font-size: 14px; }
 .cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; }
 .cv-sec { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 12px; font-size: 13px; color: var(--muted); }
 .cv-sec:not(:first-child) { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
@@ -313,9 +321,12 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
   <header class="hero" id="hero">
     <div class="hero-top">
       <h1>读书札记</h1>
-      <div class="seg" id="seg" role="tablist" data-v="books">
-        <button type="button" role="tab" data-v="books" aria-selected="true">书单</button>
-        <button type="button" role="tab" data-v="cover" aria-selected="false">封面</button>
+      <div class="hero-side">
+        <button class="btn primary sm desk" id="btn-up-d" type="button">＋ 上传</button>
+        <div class="seg" id="seg" role="tablist" data-v="books">
+          <button type="button" role="tab" data-v="books" aria-selected="true">书单</button>
+          <button type="button" role="tab" data-v="cover" aria-selected="false">封面</button>
+        </div>
       </div>
     </div>
     <p class="stats" id="stats"></p>
@@ -444,13 +455,37 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
 <div class="ov" id="ov-cover" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cv-h">
     <div class="sheet-head"><div class="grip"></div><h2 id="cv-h"></h2></div>
-    <div class="sheet-body"><img class="cv-big" id="cv-big" alt=""></div>
+    <div class="sheet-body">
+      <img class="cv-big" id="cv-big" alt="">
+      <label class="f" id="cv-name-wrap">展示名<input id="cv-name" autocomplete="off" maxlength="60" enterkeyhint="done"></label>
+      <label class="f" id="cv-key-wrap" hidden>上传口令<input id="cv-key" type="password" autocomplete="off"><span class="err" id="cv-key-err"></span></label>
+    </div>
     <div class="sheet-foot">
       <button class="btn text" data-close type="button">关闭</button>
+      <button class="btn" id="cv-save" type="button" hidden>保存名字</button>
       <button class="btn primary" id="cv-copy" type="button">复制直链</button>
     </div>
   </div>
 </div>
+
+<div class="ov" id="ov-up" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="up-h">
+    <div class="sheet-head"><div class="grip"></div><h2 id="up-h">上传图片</h2></div>
+    <div class="sheet-body">
+      <button class="up-pick" id="up-pick" type="button"><img id="up-prev" alt="" hidden><span id="up-pick-t">选择图片</span></button>
+      <div class="f"><span id="up-novs-l">小说</span><div class="up-novs" id="up-novs" role="group" aria-labelledby="up-novs-l"></div></div>
+      <label class="f" id="up-title-wrap" hidden>小说名<input id="up-title" autocomplete="off" maxlength="200" enterkeyhint="next"></label>
+      <label class="f">展示名<input id="up-name" autocomplete="off" maxlength="60" enterkeyhint="done"></label>
+      <label class="f" id="up-key-wrap" hidden>上传口令<input id="up-key" type="password" autocomplete="off"></label>
+    </div>
+    <div class="sheet-foot">
+      <span class="note" id="up-err" hidden></span>
+      <button class="btn text" data-close type="button">取消</button>
+      <button class="btn primary" id="up-go" type="button">上传</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="up-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
 
 <input type="file" id="file-in" accept="application/json,.json" hidden>
 
@@ -994,7 +1029,7 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
   // ---------- wiring ----------
   $("q").addEventListener("input", (e) => { state.q = e.target.value; $("q-clear").classList.toggle("on", !!state.q); render({ flip: true }); });
   $("q-clear").onclick = () => { state.q = ""; $("q").value = ""; $("q-clear").classList.remove("on"); render({ flip: true }); $("q").focus(); };
-  $("fab").onclick = () => openForm(null);
+  $("fab").onclick = () => view === "cover" ? openUpload() : openForm(null);
   $("btn-add-d").onclick = () => openForm(null);
   $("btn-more").onclick = () => openSheet("ov-menu");
   $("btn-sync").onclick = openSync;
@@ -1029,10 +1064,11 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
   }, { passive: true });
 
   // ---------- covers: images in the repo's cover/ folder ----------
-  const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers-v2";
+  const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers-v3", LS_UPKEY = "rl-upkey";
   let view = "books", covers = null, coverErr = false, coverAt = 0, coverCur = null;
   try { const c = JSON.parse(lsGet(LS_COVERS) || "null"); if (Array.isArray(c)) covers = c; } catch (e) {}
   // covers = [{ title, items: [{ name, url }] }], one group per folder under cover/; titles come from cover/novels.json
+  const sortItems = (items) => items.sort((a, b) => (/^cover\./i.test(b.file) - /^cover\./i.test(a.file)) || a.name.localeCompare(b.name, "zh-Hans-CN")).map(({ name, url, file }) => ({ name, url, file }));
   async function loadCovers() {
     coverAt = Date.now();
     try {
@@ -1045,11 +1081,11 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
       for (const f of tree) {
         const m = f.type === "blob" && f.path.match(/^cover\/(?:([^/]+)\/)?([^/]+\.(?:jpe?g|png|webp|gif|avif))$/i); if (!m) continue;
         const dir = m[1] || "", file = m[2], info = meta[dir] || {};
-        if (!groups.has(dir)) groups.set(dir, { title: dir ? info.title || dir : "未分类", loose: !dir, items: [] });
-        groups.get(dir).items.push({ name: (info.images || {})[file] || file.replace(/\.[^.]+$/, ""), first: /^cover\./i.test(file), url: raw + f.path.split("/").map(encodeURIComponent).join("/") });
+        if (!groups.has(dir)) groups.set(dir, { title: dir ? info.title || dir : "未分类", dir, loose: !dir, items: [] });
+        groups.get(dir).items.push({ name: (info.images || {})[file] || file.replace(/\.[^.]+$/, ""), file, first: /^cover\./i.test(file), url: raw + f.path.split("/").map(encodeURIComponent).join("/") });
       }
       const next = [...groups.values()].sort((a, b) => (a.loose - b.loose) || zh(a.title, b.title))
-        .map(g => ({ title: g.title, items: g.items.sort((a, b) => (b.first - a.first) || zh(a.name, b.name)).map(({ name, url }) => ({ name, url })) }));
+        .map(g => ({ title: g.title, dir: g.dir, items: sortItems(g.items) }));
       const same = JSON.stringify(next) === JSON.stringify(covers);
       covers = next; coverErr = false; lsSet(LS_COVERS, JSON.stringify(next));
       if (!same) drawCovers();
@@ -1073,7 +1109,7 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
         const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
         img.onload = () => img.classList.add("on"); img.src = c.url; if (img.complete && img.naturalWidth) img.classList.add("on");
         ph.append(img); b.append(ph, el("span", null, c.name));
-        b.onclick = () => { coverCur = c; $("cv-h").textContent = g.title + " · " + c.name; $("cv-big").src = c.url; openSheet("ov-cover"); };
+        b.onclick = () => openCover(g, c);
         grid.append(b);
       });
       frag.append(head, grid);
@@ -1084,10 +1120,91 @@ body[data-view="cover"] :is(.dock, .dock-sentinel, .thead, #rows, .fab) { displa
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
     return new Promise((ok, no) => { const a = el("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); const done = document.execCommand("copy"); a.remove(); done ? ok() : no(); });
   }
+  // ---------- covers: viewer, caption edit, upload (through the Worker, which commits to the repo) ----------
+  let coverGrp = null, upFile = null, upDir = null, upBusy = false, pinyinLib = null;
+  function openCover(g, c) {
+    coverCur = c; coverGrp = g; $("cv-h").textContent = g.title; $("cv-big").src = c.url;
+    $("cv-name").value = c.name; $("cv-name-wrap").hidden = !document.body.dataset.up || !g.dir; $("cv-save").hidden = true; $("cv-key-wrap").hidden = true; $("cv-key-err").textContent = "";
+    openSheet("ov-cover");
+  }
+  // POST to the Worker with the saved passphrase; shows the passphrase field when there is none or it was refused.
+  async function coverPost(action, body, keyWrap, keyInput) {
+    const key = keyInput.value.trim() || lsGet(LS_UPKEY) || "";
+    if (!key) { keyWrap.hidden = false; keyInput.focus(); throw new Error("请输入上传口令"); }
+    let res; try { res = await fetch(API + "/cover/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, key }) }); } catch (e) { throw new Error("连不上服务"); }
+    if (res.status === 401) { lsSet(LS_UPKEY, null); keyWrap.hidden = false; keyInput.value = ""; keyInput.focus(); throw new Error("口令不对"); }
+    if (!res.ok) throw new Error(res.status === 413 ? "图片太大" : res.status === 415 ? "这个文件不是图片" : "没成功（" + res.status + "）");
+    lsSet(LS_UPKEY, key); keyWrap.hidden = true; keyInput.value = "";
+    return res.json();
+  }
+  const saveCovers = () => { lsSet(LS_COVERS, JSON.stringify(covers)); coverAt = Date.now(); drawCovers(); };
+  $("cv-name").addEventListener("input", () => { $("cv-save").hidden = !coverCur || !$("cv-name").value.trim() || $("cv-name").value.trim() === coverCur.name; });
+  $("cv-name").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("cv-save").hidden) $("cv-save").click(); });
+  $("cv-save").onclick = async () => {
+    const c = coverCur, g = coverGrp, name = $("cv-name").value.trim(), btn = $("cv-save"); if (!c || !name || btn.disabled) return;
+    btn.disabled = true; btn.textContent = "保存中…"; $("cv-key-err").textContent = "";
+    try { await coverPost("rename", { dir: g.dir, file: c.file, name }, $("cv-key-wrap"), $("cv-key")); c.name = name; g.items = sortItems(g.items); saveCovers(); btn.hidden = true; toast("名字已改"); }
+    catch (e) { if ($("cv-key-wrap").hidden) toast(e.message, { err: true }); else $("cv-key-err").textContent = e.message; }
+    finally { btn.disabled = false; btn.textContent = "保存名字"; }
+  };
+  // "医生,你身上有妖气" -> "yi-sheng-ni-shen-shang-you-yao-qi"; the library is fetched the first time the upload sheet opens.
+  const loadPinyin = () => pinyinLib || (pinyinLib = import("https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/+esm").catch(() => { pinyinLib = null; return null; }));
+  async function slugOf(text, fallback) {
+    const lib = await loadPinyin(); let t = String(text || "");
+    if (lib) t = lib.pinyin(t, { toneType: "none", type: "array", nonZh: "consecutive", v: true }).join("-");
+    t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+    return t || fallback;
+  }
+  function drawNovs() {
+    const box = $("up-novs"); box.textContent = "";
+    const opts = (covers || []).filter(g => g.dir).map(g => [g.dir, g.title]); opts.push(["", "＋ 新小说"]);
+    if (upDir == null || !opts.some(o => o[0] === upDir)) upDir = opts[0][0];
+    opts.forEach(([dir, title]) => { const b = el("button", "chip" + (dir === upDir ? " on" : ""), title); b.type = "button"; b.setAttribute("aria-pressed", String(dir === upDir)); b.onclick = () => { upDir = dir; drawNovs(); if (!dir) $("up-title").focus(); }; box.append(b); });
+    $("up-title-wrap").hidden = upDir !== "";
+  }
+  function upError(msg) { const n = $("up-err"); n.hidden = !msg; n.textContent = msg || ""; }
+  function setUpFile(f) {
+    upFile = f || null; const img = $("up-prev");
+    if (img.src) URL.revokeObjectURL(img.src);
+    if (upFile) img.src = URL.createObjectURL(upFile); else img.removeAttribute("src");
+    img.hidden = !upFile; $("up-pick-t").hidden = !!upFile; $("up-pick").classList.toggle("has", !!upFile);
+  }
+  function openUpload() {
+    setUpFile(null); upError(""); $("up-name").value = ""; $("up-title").value = ""; $("up-key").value = ""; $("up-key-wrap").hidden = !!lsGet(LS_UPKEY);
+    drawNovs(); loadPinyin(); openSheet("ov-up");
+  }
+  $("up-pick").onclick = () => $("up-file").click();
+  $("up-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { setUpFile(f); upError(""); } };
+  $("up-go").onclick = async () => {
+    if (upBusy) return; upError("");
+    const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+    const name = $("up-name").value.trim(), title = $("up-title").value.trim(), ext = upFile && EXT[upFile.type];
+    if (!upFile) return upError("先选一张图片");
+    if (!ext) return upError("只支持 JPG、PNG、WebP、GIF");
+    if (upFile.size > 8 * 1024 * 1024) return upError("图片超过 8 MB");
+    if (upDir === "" && !title) { $("up-title").focus(); return upError("填上小说名"); }
+    if (!name) { $("up-name").focus(); return upError("填上展示名"); }
+    const btn = $("up-go"); upBusy = true; btn.disabled = true; btn.textContent = "上传中…";
+    try {
+      const same = upDir === "" && (covers || []).find(g => g.dir && g.title === title);
+      const dir = upDir || (same ? same.dir : await slugOf(title, "novel-" + Date.now().toString(36)));
+      const file = (name === "封面" ? "cover" : await slugOf(name, "image-" + Date.now().toString(36))) + "." + ext;
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(upFile); });
+      const out = await coverPost("upload", { dir, title, file, name, data }, $("up-key-wrap"), $("up-key"));
+      covers = covers || []; let g = covers.find(x => x.dir === out.dir);
+      if (!g) { g = { title: out.title, dir: out.dir, items: [] }; covers.push(g); covers.sort((a, b) => (!a.dir - !b.dir) || a.title.localeCompare(b.title, "zh-Hans-CN")); }
+      g.items.push({ name: out.name, url: out.url, file: out.file }); g.items = sortItems(g.items); upDir = out.dir; saveCovers();
+      closeSheet();
+      copyText(out.url).then(() => toast("已上传，直链已复制"), () => toast("已上传", { action: { label: "复制直链", fn: () => copyText(out.url).then(() => toast("直链已复制"), () => {}) } }));
+    } catch (e) { upError(e.message || "没成功"); }
+    finally { upBusy = false; btn.disabled = false; btn.textContent = "上传"; }
+  };
+  $("btn-up-d").onclick = openUpload;
+  fetch(API + "/cover/status").then(r => r.json()).then(d => { if (d && d.upload) document.body.dataset.up = "1"; }).catch(() => {});
   $("cv-copy").onclick = () => { if (coverCur) copyText(coverCur.url).then(() => toast("直链已复制"), () => toast("复制不了，请长按图片复制地址。", { err: true })); };
   function setView(v, quiet) {
     if (v === view) return; view = v;
-    document.body.dataset.view = v; $("seg").dataset.v = v;
+    document.body.dataset.view = v; $("seg").dataset.v = v; $("fab").setAttribute("aria-label", v === "cover" ? "上传图片" : "记一本新书"); $("fab").classList.remove("away");
     $("seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
     closePop(); scrollTo(0, 0);
     if (!quiet) history.replaceState(null, "", v === "cover" ? "#cover" : location.pathname + location.search);

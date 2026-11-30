@@ -7,7 +7,12 @@
 // GET  /sync   -> { books: { id: book }, deleted: { id: ms } }
 // POST /sync   { books, deleted } -> merges with what is stored, returns the merged state
 //
-// There is no passphrase: /sync answers any request whose Origin is an allowed page. That keeps other
+// GET  /cover/status -> { upload: bool }
+// POST /cover/upload { key, dir, title, file, name, data } -> commits cover/<dir>/<file> to the repo, records name in cover/novels.json
+// POST /cover/rename { key, dir, file, name } -> changes the caption in cover/novels.json
+//   Needs the secrets GITHUB_TOKEN (fine-grained, Contents read/write on the repo) and UPLOAD_KEY (the passphrase the page sends as key).
+//
+// There is no passphrase on /sync: /sync answers any request whose Origin is an allowed page. That keeps other
 // websites out, but a script that fakes the Origin header can read and change the list. The daily
 // snapshots are the safety net.
 //
@@ -31,6 +36,7 @@ export default {
     };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/cover/")) return cover(req, env, url.pathname.slice(7), okOrigin, cors);
     if (url.pathname !== "/sync") return json({ ok: true, service: "reading-log" }, 200, cors);
     if (!okOrigin) return json({ error: "origin not allowed" }, 403, cors);
 
@@ -56,6 +62,70 @@ export default {
     return json(stored, 200, cors);
   },
 };
+
+const REPO = "yuuteng/reading-log", RAW = "https://raw.githubusercontent.com/" + REPO + "/main/";
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/, IMG = /^[a-z0-9][a-z0-9-]{0,63}\.(jpg|png|webp|gif)$/, MAX_IMG = 12 * 1024 * 1024;
+const fromB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), c => c.charCodeAt(0)));
+const toB64 = (t) => { let bin = ""; for (const x of new TextEncoder().encode(t)) bin += String.fromCharCode(x); return btoa(bin); };
+function gh(env, path, method, body) {
+  return fetch("https://api.github.com/repos/" + REPO + "/contents/" + path, {
+    method: method || "GET", body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: "Bearer " + env.GITHUB_TOKEN, "User-Agent": "reading-log-worker", Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+  });
+}
+// Reads cover/novels.json, applies edit(meta), writes it back; one retry when another commit got in between.
+async function editMeta(env, message, edit) {
+  for (let i = 0; i < 2; i++) {
+    const cur = await gh(env, "cover/novels.json?ref=main");
+    if (!cur.ok && cur.status !== 404) throw new Error("novels.json " + cur.status);
+    const j = cur.ok ? await cur.json() : null;
+    let meta = {}; try { if (j) meta = JSON.parse(fromB64(j.content)); } catch (e) {}
+    edit(meta);
+    const put = await gh(env, "cover/novels.json", "PUT", { message, branch: "main", content: toB64(JSON.stringify(meta, null, 2) + "\n"), ...(j ? { sha: j.sha } : {}) });
+    if (put.ok) return meta;
+    if (put.status !== 409) throw new Error("novels.json " + put.status);
+  }
+  throw new Error("novels.json conflict");
+}
+async function cover(req, env, action, okOrigin, cors) {
+  const ready = !!(env.GITHUB_TOKEN && env.UPLOAD_KEY);
+  if (action === "status") return json({ upload: ready }, 200, cors);
+  if (!okOrigin) return json({ error: "origin not allowed" }, 403, cors);
+  if (req.method !== "POST") return json({ error: "method not allowed" }, 405, cors);
+  if (!ready) return json({ error: "upload not configured" }, 503, cors);
+  const raw = await req.text();
+  if (raw.length > MAX_IMG) return json({ error: "too large" }, 413, cors);
+  let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad json" }, 400, cors); }
+  if (!b || b.key !== env.UPLOAD_KEY) return json({ error: "bad key" }, 401, cors);
+  const dir = String(b.dir || ""), name = str(b.name, 60).trim();
+  if (!SLUG.test(dir) || !name) return json({ error: "bad request" }, 400, cors);
+  try {
+    if (action === "rename") {
+      const file = String(b.file || "");
+      if (!IMG.test(file)) return json({ error: "bad request" }, 400, cors);
+      await editMeta(env, "Cover caption: " + dir + "/" + file, (m) => { const n = m[dir] = m[dir] || { title: dir }; (n.images = n.images || {})[file] = name; });
+      return json({ ok: true, dir, file, name }, 200, cors);
+    }
+    if (action === "upload") {
+      const want = String(b.file || ""), data = String(b.data || "");
+      if (!IMG.test(want) || !/^[A-Za-z0-9+/]+=*$/.test(data)) return json({ error: "bad request" }, 400, cors);
+      const head = atob(data.slice(0, 16));
+      const kind = head.startsWith("\xff\xd8\xff") ? "jpg" : head.startsWith("\x89PNG") ? "png" : head.startsWith("GIF8") ? "gif" : head.startsWith("RIFF") && head.slice(8, 12) === "WEBP" ? "webp" : "";
+      if (!kind || !want.endsWith("." + kind)) return json({ error: "not an image" }, 415, cors);
+      const base = want.slice(0, -kind.length - 1); let file = "";
+      for (let i = 1; i <= 30 && !file; i++) {
+        const tryName = (i === 1 ? base : base.slice(0, 60) + "-" + i) + "." + kind;
+        const put = await gh(env, "cover/" + dir + "/" + tryName, "PUT", { message: "Cover: " + dir + "/" + tryName, branch: "main", content: data });
+        if (put.ok) file = tryName; else if (put.status !== 422) throw new Error("upload " + put.status);
+      }
+      if (!file) throw new Error("no free file name");
+      const title = str(b.title, 200).trim();
+      const meta = await editMeta(env, "Cover caption: " + dir + "/" + file, (m) => { const n = m[dir] = m[dir] || { title: title || dir }; (n.images = n.images || {})[file] = name; });
+      return json({ ok: true, dir, file, name, title: meta[dir].title, url: RAW + "cover/" + dir + "/" + file }, 200, cors);
+    }
+  } catch (e) { return json({ error: String(e.message || e) }, 502, cors); }
+  return json({ error: "not found" }, 404, cors);
+}
 
 function mergeInto(dst, src) {
   let ch = false; const sb = src.books, sd = src.deleted;

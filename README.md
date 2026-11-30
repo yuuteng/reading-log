@@ -11,6 +11,7 @@ Live: https://yuuteng.github.io/reading-log/
 - Filter by tag, search across title, author, characters and notes.
 - Import from pasted iPhone Notes text, or from a JSON backup. Export to JSON or Markdown.
 - Cover wall: the images under `cover/` grouped by novel, tap one for the full size and its direct link.
+- Upload from the page: pick an image, choose the novel (or name a new one) and a caption. The Worker commits it to `cover/` and the direct link is copied. Captions can be changed afterwards. Folder and file names are the pinyin of the Chinese names.
 - Works offline: every change is saved in the browser first, then synced.
 - Cloud sync through a small Cloudflare Worker, so the same list shows up on every device.
 - Phone layout with bottom sheets you can drag down to dismiss; table layout from 820px up. Follows the system light or dark theme and the reduced-motion setting.
@@ -41,6 +42,16 @@ node worker/deploy.mjs
 ```
 
 The script creates the `reading-log` KV namespace if it is missing, uploads the Worker and enables its `workers.dev` route. If the printed URL differs from the `API` constant at the top of the script in `index.html`, update that constant.
+
+Cover upload needs two more Worker secrets, set once by passing them to the same script:
+
+```sh
+export GITHUB_TOKEN=...   # fine-grained token, Contents: Read and write on this repository only
+export UPLOAD_KEY=...     # passphrase the page asks for once per device
+node worker/deploy.mjs
+```
+
+Later deploys keep both secrets when the variables are unset.
 
 ## Running locally
 

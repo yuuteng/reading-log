@@ -4,6 +4,8 @@
 //   CLOUDFLARE_API_TOKEN   token with "Workers Scripts: Edit" and "Workers KV Storage: Edit"
 //   CLOUDFLARE_ACCOUNT_ID
 //
+//   GITHUB_TOKEN, UPLOAD_KEY   optional: set or replace the cover-upload secrets; left as they are when unset
+//
 //   node worker/deploy.mjs
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -27,8 +29,9 @@ if (!kv) { kv = await call("/storage/kv/namespaces", jsonBody("POST", { title: K
 
 // 2. script + bindings
 const bindings = [{ type: "kv_namespace", name: "DB", namespace_id: kv.id }];
+for (const name of ["GITHUB_TOKEN", "UPLOAD_KEY"]) if (process.env[name]) { bindings.push({ type: "secret_text", name, text: process.env[name] }); console.log("secret: " + name); }
 const form = new FormData();
-form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js", compatibility_date: "2026-09-01", bindings, keep_bindings: ["plain_text"] })], { type: "application/json" }));
+form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js", compatibility_date: "2026-09-01", bindings, keep_bindings: ["plain_text", "secret_text"] })], { type: "application/json" }));
 form.append("worker.js", new Blob([await readFile(fileURLToPath(new URL("./worker.js", import.meta.url)))], { type: "application/javascript+module" }), "worker.js");
 await call(`/workers/scripts/${NAME}`, { method: "PUT", body: form });
 console.log("upload: ok");
