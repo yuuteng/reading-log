@@ -208,7 +208,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
 .flip-face { position: absolute; inset: 0; }
 .flip-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .flip-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .2) 2.5%, rgba(0, 0, 0, .1) 5.5%, transparent 11%); }
-.cv-big { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; border-radius: 12px; box-shadow: var(--shadow); }
+.cv-big { display: block; max-width: 100%; max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 300px); margin: 0 auto; border-radius: 12px; box-shadow: var(--shadow); }
 @media (prefers-reduced-motion: no-preference) {
   .cv { animation: rise .42s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 34ms); }
 }
@@ -324,6 +324,8 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
   .cv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 28px 22px; }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 34px 26px; }
   .cv-back:hover { background: var(--blush); }
+  #ov-cover .sheet { max-height: 94dvh; max-width: 640px; }
+  .cv-big { max-height: calc(94dvh - 290px); }
   .ov { align-items: center; padding: 24px; }
   .sheet { border-radius: 22px; max-height: min(86dvh, 760px); transform: translateY(18px) scale(.96); opacity: 0; transition: transform .2s cubic-bezier(.4, 0, 1, 1), opacity .18s; }
   .ov.in .sheet { opacity: 1; transition: transform .4s var(--ease), opacity .22s; }
