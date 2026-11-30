@@ -10,7 +10,7 @@ Live: https://yuuteng.github.io/reading-log/
 - Sort by finish date, date added, rating, title or author, ascending or descending. Empty values always sort last.
 - Filter by tag, search across title, author, characters and notes.
 - Import from pasted iPhone Notes text, or from a JSON backup. Export to JSON or Markdown.
-- Cover wall: the images under `cover/` grouped by novel, tap one for the full size and its direct link.
+- Cover wall: a bookshelf with one book per novel under `cover/`; a book opens to its cover and character art, each with its direct link.
 - Upload from the page: pick an image, choose the novel (or name a new one) and a caption. The Worker commits it to `cover/` and the direct link is copied. Captions can be changed afterwards. Folder and file names are the pinyin of the Chinese names.
 - Works offline: every change is saved in the browser first, then synced.
 - Cloud sync through a small Cloudflare Worker, so the same list shows up on every device.

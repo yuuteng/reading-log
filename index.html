@@ -177,20 +177,41 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
 .up-novs .chip { height: 34px; font-size: 14px; }
 .cv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; }
 .cv-sec { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 12px; font-size: 13px; color: var(--muted); }
-.cv-sec:not(:first-child) { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
 .cv-sec h2 { font: 400 22px/1.3 var(--f-display); letter-spacing: .04em; color: var(--ink); margin: 0; overflow-wrap: anywhere; }
 .cv { all: unset; cursor: pointer; display: grid; gap: 8px; min-width: 0; align-content: start; }
 .cv:focus-visible { outline: 2px solid var(--rose); outline-offset: 4px; border-radius: 12px; }
-.cv .ph { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--line); box-shadow: var(--shadow); transition: transform .3s var(--ease); }
-.cv:active .ph { transform: scale(.96); }
+.cv .ph { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--line); box-shadow: var(--shadow); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1)); transition: transform .55s var(--ease), box-shadow .4s; will-change: transform; }
+.cv .ph::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .38), transparent 58%); opacity: 0; transition: opacity .35s; }
+.cv:active .ph { --sc: .955; transition-duration: .18s; }
+.cv.tilt .ph { --sc: 1.045; transition: transform .12s linear, box-shadow .4s; box-shadow: 0 26px 48px rgba(60, 20, 40, .3), 0 6px 14px rgba(60, 20, 40, .16); }
+.cv.tilt .ph::before { opacity: 1; }
+.cv.tilt:active .ph { --sc: 1; }
 .cv img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .45s; }
 .cv img.on { opacity: 1; }
 .cv span { font-size: 14px; font-weight: 600; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.cv img.now { transition: none; }
+.shelf { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 26px 18px; }
+.bk .ph { aspect-ratio: 5 / 7; border-radius: 3px 10px 10px 3px; }
+.bk .ph::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .2) 2.5%, rgba(0, 0, 0, .1) 5.5%, transparent 11%); }
+.bk-t { display: grid; gap: 1px; min-width: 0; }
+.bk-t small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cv-back { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 14px 0 6px; margin: -6px 0 8px -8px; border-radius: 999px; color: var(--rose); font-size: 15px; font-weight: 600; transition: background-color .2s, transform .16s var(--ease); }
+.cv-back svg { width: 18px; height: 18px; }
+.cv-back:active { transform: scale(.94); background: var(--blush); }
+.cv-back:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.cv-back + .cv-sec h2 { font-size: 26px; }
+/* book opening: a copy of the cover flies to the middle and swings open on its spine, the page behind it grows into the novel's page */
+.flip { position: fixed; z-index: var(--z-pop); perspective: 1600px; transform-origin: 50% 50%; pointer-events: none; will-change: transform; }
+.flip-page, .flip-cov { position: absolute; inset: 0; border-radius: 3px 10px 10px 3px; }
+.flip-page { background: var(--bg); box-shadow: var(--shadow), inset 14px 0 18px -12px rgba(0, 0, 0, .28); will-change: transform, opacity; }
+.flip-cov { transform-origin: 0 50%; background: linear-gradient(90deg, color-mix(in srgb, var(--surface) 82%, #000), var(--surface) 30%); overflow: hidden; box-shadow: 0 10px 30px rgba(40, 15, 25, .28); will-change: transform, opacity; }
+.flip-face { position: absolute; inset: 0; }
+.flip-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.flip-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .2) 2.5%, rgba(0, 0, 0, .1) 5.5%, transparent 11%); }
 .cv-big { display: block; max-width: 100%; max-height: 62dvh; margin: 0 auto; border-radius: 12px; box-shadow: var(--shadow); }
 @media (prefers-reduced-motion: no-preference) {
   .cv { animation: rise .42s var(--ease) both; animation-delay: calc(min(var(--i, 0), 14) * 34ms); }
 }
-@media (hover: hover) { .cv:hover .ph { transform: translateY(-4px); } }
 
 /* floating add button */
 .fab { position: fixed; right: 18px; bottom: calc(18px + var(--safe-b)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--rose); color: var(--rose-ink); box-shadow: var(--shadow); display: grid; place-items: center; z-index: var(--z-fab); transition: transform .38s var(--ease), opacity .25s; }
@@ -301,6 +322,8 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
   .row.open .c-th { padding-top: 0; }
   .extra { grid-column: 2 / -1; }
   .cv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 28px 22px; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 34px 26px; }
+  .cv-back:hover { background: var(--blush); }
   .ov { align-items: center; padding: 24px; }
   .sheet { border-radius: 22px; max-height: min(86dvh, 760px); transform: translateY(18px) scale(.96); opacity: 0; transition: transform .2s cubic-bezier(.4, 0, 1, 1), opacity .18s; }
   .ov.in .sheet { opacity: 1; transition: transform .4s var(--ease), opacity .22s; }
@@ -589,7 +612,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
     const thisYear = all.filter(b => (b.finished || "").startsWith(y)).length; if (thisYear) items.push(["今年读完", thisYear, "本"]);
     const loved = all.filter(b => b.rating >= 4).length; if (loved) items.push(["四星以上", loved, "本"]);
     const box = $("stats"); box.textContent = "";
-    if (view === "cover") { if (covers) { [["小说", covers.length, "部"], ["图", covers.reduce((n, g) => n + g.items.length, 0), "张"]].forEach(([k, n, u]) => { const sp = el("span", null, k + " "); sp.append(el("b", null, String(n)), " " + u); box.append(sp); }); } return; }
+    if (view === "cover") { if (covers) { const g = coverDir != null && covers.find(x => x.dir === coverDir), sp = el("span", null, g ? "图 " : "小说 "); sp.append(el("b", null, String(g ? g.items.length : covers.length)), g ? " 张" : " 部"); box.append(sp); } return; }
     const countUp = !statsShown && all.length && !RM.matches; if (all.length) statsShown = true;
     for (const [k, n, unit] of items) {
       const sp = el("span", null, k + " "), b = el("b", null, String(n)); sp.append(b, " " + unit); box.append(sp);
@@ -1065,7 +1088,8 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
 
   // ---------- covers: images in the repo's cover/ folder ----------
   const REPO = "yuuteng/reading-log", LS_COVERS = "rl-covers-v3", LS_UPKEY = "rl-upkey";
-  let view = "books", covers = null, coverErr = false, coverAt = 0, coverCur = null;
+  let view = "books", covers = null, coverErr = false, coverAt = 0, coverCur = null, coverDir = null, heroDir = null;
+  const seenImg = new Set();
   try { const c = JSON.parse(lsGet(LS_COVERS) || "null"); if (Array.isArray(c)) covers = c; } catch (e) {}
   // covers = [{ title, items: [{ name, url }] }], one group per folder under cover/; titles come from cover/novels.json
   const sortItems = (items) => items.sort((a, b) => (/^cover\./i.test(b.file) - /^cover\./i.test(a.file)) || a.name.localeCompare(b.name, "zh-Hans-CN")).map(({ name, url, file }) => ({ name, url, file }));
@@ -1100,22 +1124,99 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
       box.replaceChildren(e); return;
     }
     if (!covers.length) { const e = el("div", "empty"); e.append(el("h2", null, "还没有封面")); box.replaceChildren(e); return; }
-    const frag = document.createDocumentFragment(); let i = 0;
-    covers.forEach((g) => {
-      const head = el("div", "cv-sec"); head.append(el("h2", null, g.title), el("span", null, g.items.length + " 张"));
-      const grid = el("div", "cv-grid");
-      g.items.forEach((c) => {
-        const b = el("button", "cv"); b.type = "button"; b.style.setProperty("--i", i++);
-        const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-        img.onload = () => img.classList.add("on"); img.src = c.url; if (img.complete && img.naturalWidth) img.classList.add("on");
-        ph.append(img); b.append(ph, el("span", null, c.name));
-        b.onclick = () => openCover(g, c);
+    const open = coverDir != null && covers.find(g => g.dir === coverDir);
+    if (coverDir != null && !open) { coverDir = null; if (/^#cover\//.test(location.hash)) history.replaceState(null, "", "#cover"); }
+    const card = (cls, url, i) => {
+      const b = el("button", cls); b.type = "button"; b.style.setProperty("--i", i);
+      const ph = el("div", "ph"), img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      if (seenImg.has(url)) img.className = "on now"; img.onload = () => { img.classList.add("on"); seenImg.add(url); }; img.src = url;
+      ph.append(img); b.append(ph); return b;
+    };
+    const frag = document.createDocumentFragment(), grid = el("div", "cv-grid");
+    if (open) { // one novel: all its images
+      const back = el("button", "cv-back"); back.type = "button"; back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>'; back.append("书架"); back.onclick = closeNovel;
+      const head = el("div", "cv-sec"); head.append(el("h2", null, open.title));
+      open.items.forEach((c, i) => { const b = card("cv", c.url, i); b.append(el("span", null, c.name)); b.onclick = () => openCover(open, c); grid.append(b); });
+      frag.append(back, head, grid);
+    } else { // shelf: one book per novel
+      grid.classList.add("shelf");
+      covers.forEach((g, i) => {
+        const b = card("cv bk", g.items[0].url, i); b.dataset.dir = g.dir;
+        const t = el("div", "bk-t"); t.append(el("span", null, g.title), el("small", null, g.items.length + " 张")); b.append(t);
+        b.onclick = () => openNovel(g.dir);
         grid.append(b);
       });
-      frag.append(head, grid);
-    });
+      frag.append(grid);
+    }
     box.replaceChildren(frag);
   }
+  // shelf <-> novel with the book-opening animation; a plain fade when there is no book to animate or motion is reduced
+  let flipEl = null, flipTimer = 0;
+  const bookPh = (dir) => { const b = $("covers").querySelector('.bk[data-dir="' + dir + '"]'); return b && b.firstChild; };
+  const fadeCovers = () => { if (!RM.matches) $("covers").animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: EASE }); };
+  function endFlip() { clearTimeout(flipTimer); if (flipEl) { flipEl.remove(); flipEl = null; } $("covers").querySelectorAll(".ph").forEach(p => p.style.visibility = ""); }
+  // Builds the flying copy over ph and returns the keyframes of each part, written in the opening direction.
+  function flipParts(ph) {
+    const r = ph.getBoundingClientRect(), src = ph.querySelector("img");
+    const ov = el("div", "flip"), page = el("div", "flip-page"), cov = el("div", "flip-cov"), face = el("div", "flip-face"), img = el("img"); img.alt = ""; img.src = src.currentSrc || src.src;
+    face.append(img); cov.append(face); ov.append(page, cov); ov.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
+    const sc = Math.min(innerHeight * .74 / r.height, innerWidth * .8 / r.width, 3), dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2);
+    const fill = Math.max(innerWidth / (r.width * sc), innerHeight / (r.height * sc)) * 1.25;
+    return { ov, page, cov, face, // the printed side hides once the cover is past edge-on (90 of 118 degrees, reached at .72 of the turn)
+      side: [{ opacity: 1 }, { opacity: 1, offset: .53 }, { opacity: 0, offset: .57 }, { opacity: 0 }],
+      fly: [{ transform: "translate(0px, 0px) scale(1)" }, { transform: "translate(" + dx + "px, " + dy + "px) scale(" + sc + ")" }],
+      turn: [{ transform: "rotateY(0deg)", opacity: 1 }, { transform: "rotateY(-118deg)", opacity: 1, offset: .72 }, { transform: "rotateY(-158deg)", opacity: 0 }],
+      grow: [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(" + fill + ")", opacity: 0 }] };
+  }
+  function swapCovers() {
+    endFlip();
+    const opening = coverDir != null, from = opening && !RM.matches && bookPh(coverDir);
+    if (from) { // open: fly and turn the cover, then draw the novel under the growing page
+      const f = flipParts(from); flipEl = f.ov; document.body.append(f.ov); from.style.visibility = "hidden";
+      const o = { fill: "both", easing: EASE };
+      f.ov.animate(f.fly, { ...o, duration: 620 });
+      const turn = { ...o, duration: 760, delay: 60, easing: "cubic-bezier(.36, .02, .2, 1)" };
+      f.cov.animate(f.turn, turn); f.face.animate(f.side, turn);
+      $("covers").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).finished.then((a) => {
+        if (flipEl !== f.ov) return a.cancel();
+        drawCovers(); scrollTo(0, 0); a.cancel(); $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+        f.page.animate(f.grow, { ...o, duration: 540, delay: 60 });
+      }, () => {});
+      flipTimer = setTimeout(endFlip, 900); return;
+    }
+    drawCovers(); scrollTo(0, 0);
+    const to = !opening && !RM.matches && heroDir && bookPh(heroDir);
+    if (!to) return fadeCovers();
+    const f = flipParts(to), o = { fill: "both", easing: EASE, direction: "reverse" }; flipEl = f.ov; document.body.append(f.ov); to.style.visibility = "hidden"; // close: the same motion backwards
+    f.ov.animate(f.fly, { ...o, duration: 560 });
+    const turn = { ...o, duration: 560, easing: "cubic-bezier(.36, .02, .2, 1)" };
+    f.cov.animate(f.turn, turn); f.face.animate(f.side, turn);
+    f.page.animate(f.grow, { ...o, duration: 380, delay: 180 });
+    $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "ease-out" });
+    flipTimer = setTimeout(endFlip, 580);
+  }
+  // pointer tilt with a moving highlight, mouse only
+  $("covers").addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || RM.matches) return;
+    const c = e.target.closest(".cv"), old = $("covers").querySelector(".cv.tilt");
+    if (old && old !== c) untilt(old);
+    if (!c) return;
+    const ph = c.firstChild, r = ph.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return untilt(c);
+    c.classList.add("tilt"); ph.style.setProperty("--ry", ((x - .5) * 16).toFixed(2) + "deg"); ph.style.setProperty("--rx", ((.5 - y) * 13).toFixed(2) + "deg");
+    ph.style.setProperty("--gx", (x * 100).toFixed(1) + "%"); ph.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
+  });
+  function untilt(c) { c.classList.remove("tilt"); const ph = c.firstChild; ph.style.removeProperty("--rx"); ph.style.removeProperty("--ry"); }
+  $("covers").addEventListener("pointerleave", () => { const c = $("covers").querySelector(".cv.tilt"); if (c) untilt(c); });
+  function openNovel(dir) { heroDir = dir; coverDir = dir; history.pushState({ novel: 1 }, "", "#cover/" + dir); swapCovers(); }
+  function closeNovel() { if (history.state && history.state.novel) history.back(); else { history.replaceState(null, "", "#cover"); coverDir = null; swapCovers(); } }
+  function applyHash() {
+    const m = location.hash.match(/^#cover(?:\/([a-z0-9-]+))?$/);
+    if (!m) { if (view !== "books") setView("books", true); return; }
+    const dir = m[1] || null, changed = dir !== coverDir; coverDir = dir; if (dir) heroDir = dir;
+    if (view !== "cover") setView("cover", true); else if (changed) swapCovers();
+  }
+  window.addEventListener("popstate", applyHash);
   function copyText(t) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
     return new Promise((ok, no) => { const a = el("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); const done = document.execCommand("copy"); a.remove(); done ? ok() : no(); });
@@ -1170,6 +1271,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
   }
   function openUpload() {
     setUpFile(null); upError(""); $("up-name").value = ""; $("up-title").value = ""; $("up-key").value = ""; $("up-key-wrap").hidden = true;
+    if (coverDir) upDir = coverDir;
     drawNovs(); loadPinyin(); openSheet("ov-up");
   }
   $("up-pick").onclick = () => $("up-file").click();
@@ -1206,7 +1308,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
     document.body.dataset.view = v; $("seg").dataset.v = v; $("fab").setAttribute("aria-label", v === "cover" ? "上传图片" : "记一本新书"); $("fab").classList.remove("away");
     $("seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.v === v)));
     closePop(); scrollTo(0, 0);
-    if (!quiet) history.replaceState(null, "", v === "cover" ? "#cover" : location.pathname + location.search);
+    if (!quiet) { coverDir = null; history.replaceState(null, "", v === "cover" ? "#cover" : location.pathname + location.search); }
     if (v === "cover") { drawCovers(); if (Date.now() - coverAt > 60000) loadCovers(); } else render();
     if (!RM.matches) (v === "cover" ? $("covers") : $("rows")).animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE });
   }
@@ -1216,7 +1318,7 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
   initialPull = !Object.keys(store.books).length;
   render();
   sync();
-  if (location.hash === "#cover") setView("cover", true);
+  applyHash();
 })();
 </script>
 </body>
