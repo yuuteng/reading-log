@@ -1176,26 +1176,26 @@ body[data-view="cover"]:not([data-up]) .fab, body:not([data-view="cover"]) #btn-
     if (from) { // open: fly and turn the cover, then draw the novel under the growing page
       const f = flipParts(from); flipEl = f.ov; document.body.append(f.ov); from.style.visibility = "hidden";
       const o = { fill: "both", easing: EASE };
-      f.ov.animate(f.fly, { ...o, duration: 620 });
-      const turn = { ...o, duration: 760, delay: 60, easing: "cubic-bezier(.36, .02, .2, 1)" };
+      f.ov.animate(f.fly, { ...o, duration: 400 });
+      const turn = { ...o, duration: 490, delay: 40, easing: "cubic-bezier(.36, .02, .2, 1)" };
       f.cov.animate(f.turn, turn); f.face.animate(f.side, turn);
-      $("covers").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).finished.then((a) => {
+      $("covers").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "forwards" }).finished.then((a) => {
         if (flipEl !== f.ov) return a.cancel();
-        drawCovers(); scrollTo(0, 0); a.cancel(); $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
-        f.page.animate(f.grow, { ...o, duration: 540, delay: 60 });
+        drawCovers(); scrollTo(0, 0); a.cancel(); $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 270, easing: "ease-out" });
+        f.page.animate(f.grow, { ...o, duration: 350, delay: 40 });
       }, () => {});
-      flipTimer = setTimeout(endFlip, 900); return;
+      flipTimer = setTimeout(endFlip, 580); return;
     }
     drawCovers(); scrollTo(0, 0);
     const to = !opening && !RM.matches && heroDir && bookPh(heroDir);
     if (!to) return fadeCovers();
     const f = flipParts(to), o = { fill: "both", easing: EASE, direction: "reverse" }; flipEl = f.ov; document.body.append(f.ov); to.style.visibility = "hidden"; // close: the same motion backwards
-    f.ov.animate(f.fly, { ...o, duration: 560 });
-    const turn = { ...o, duration: 560, easing: "cubic-bezier(.36, .02, .2, 1)" };
+    f.ov.animate(f.fly, { ...o, duration: 380 });
+    const turn = { ...o, duration: 380, easing: "cubic-bezier(.36, .02, .2, 1)" };
     f.cov.animate(f.turn, turn); f.face.animate(f.side, turn);
-    f.page.animate(f.grow, { ...o, duration: 380, delay: 180 });
-    $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "ease-out" });
-    flipTimer = setTimeout(endFlip, 580);
+    f.page.animate(f.grow, { ...o, duration: 260, delay: 120 });
+    $("covers").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    flipTimer = setTimeout(endFlip, 400);
   }
   // pointer tilt with a moving highlight, mouse only
   $("covers").addEventListener("pointermove", (e) => {
